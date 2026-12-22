@@ -108,6 +108,20 @@ struct ExporterTests {
         #expect(exif?[kCGImagePropertyExifDateTimeOriginal as String] == nil)
     }
 
+    @Test func rotatedPhotoIsExportedUpright() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("rotated.png")
+        let output = root.appendingPathComponent("out.jpg")
+        try TestFixtures.writeImage(TestFixtures.makeImage(width: 80, height: 60), to: source, orientation: .right)
+        try ImageProcessor.convertToJPEG(source: source, destination: output, date: nil)
+        let written = try #require(CGImageSourceCreateWithURL(output as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(written, 0, nil))
+        #expect(image.width == 60)
+        #expect(image.height == 80)
+    }
+
     @Test func commentsOnVideoPostsAreWritten() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

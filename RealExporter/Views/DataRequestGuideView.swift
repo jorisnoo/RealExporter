@@ -3,6 +3,8 @@ import SwiftUI
 struct DataRequestGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
+    /// Fits "12." at any text size.
+    @ScaledMetric(relativeTo: .body) private var stepNumberWidth: CGFloat = 28
 
     private static let gdprMessage = """
         Hello,
@@ -37,6 +39,7 @@ struct DataRequestGuideView: View {
                     Text("How to Get Your BeReal Data")
                         .font(.largeTitle)
                         .fontWeight(.bold)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
 
                     stepsSection
@@ -79,7 +82,7 @@ struct DataRequestGuideView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(index + 1).")
                             .foregroundColor(.secondary)
-                            .frame(width: 24, alignment: .trailing)
+                            .frame(width: stepNumberWidth, alignment: .trailing)
                             .monospacedDigit()
 
                         Text(markdownToAttributed(step))

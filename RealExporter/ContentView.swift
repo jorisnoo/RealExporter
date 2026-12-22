@@ -87,7 +87,7 @@ final class AppViewModel {
             } catch {
                 Analytics.trackError(error)
                 errorMessage = error.localizedDescription
-                destinationAccess = nil
+                clearDestinations()
                 return
             }
         }

@@ -128,11 +128,11 @@ extension TestFixtures {
         return try #require(context.makeImage())
     }
 
-    static func writeImage(_ image: CGImage, to url: URL) throws {
+    static func writeImage(_ image: CGImage, to url: URL, orientation: CGImagePropertyOrientation = .up) throws {
         let destination = try #require(CGImageDestinationCreateWithURL(
             url as CFURL, UTType.png.identifier as CFString, 1, nil
         ))
-        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyOrientation: orientation.rawValue] as CFDictionary)
         #expect(CGImageDestinationFinalize(destination))
     }
 }
