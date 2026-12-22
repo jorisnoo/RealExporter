@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- Preview a BeReal exactly as it will be exported, or as a time-lapse frame, while you change the options.
+- Pick the date range with From and To date fields, next to the slider.
+- Go back to the summary after an export and start another one without importing again.
+- Exported photos carry their time zone, so photo apps show the right time.
+- The project now also contains an iPhone and iPad app (iOS 17 or later). It isn't part of these downloads.
+
+### Changed
+
+- New app icon.
+- Export Photos and Create Time-Lapse are now on the summary screen; the extra menu in between is gone.
+- Exporting into a folder that already has files in it creates a new, dated folder there instead of mixing the files.
+- 1080p and 720p time-lapses keep the shape of your photos, without black bars around portrait BeReals.
+- When something fails, the app sends an anonymous error code. File names, messages and photos are never sent.
+- The guide for requesting your data says where BeReal's reply arrives and what to do with the ZIP.
+
+### Fixed
+
+- Exports with fractions of a second in their dates, as BeReal writes them, open on every supported macOS version.
+- Chat photos are no longer skipped when names clash, no longer get today's date when theirs is unknown, and are no longer turned sideways.
+- Comments on video BeReals are exported, and comments are kept when you cancel an export.
+- File names, folders and photo dates use the right year when your Mac uses a Buddhist or Japanese calendar.
+- Combined photos keep the full colours of the originals.
+- The last photo of a time-lapse is shown as long as the others.
+- The message after an export counts what was actually written.
+- The start of the date range can no longer be dragged past its end.
+- The window grows to fit the options instead of cutting them off.
+- Unzipped files are removed after a failed import, a crash or quitting.
+
 ## [0.2.1](https://github.com/jorisnoo/RealExporter/releases/tag/0.2.1) (2026-09-14)
 
 ### Chores
