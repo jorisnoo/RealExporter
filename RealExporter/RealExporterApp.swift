@@ -23,6 +23,9 @@ struct RealExporterApp: App {
         WindowGroup {
             ContentView()
                 .onAppear {
+                    #if os(macOS)
+                    guard !AppDelegate.isRunningTests else { return }
+                    #endif
                     Analytics.initialize()
                     Analytics.appLaunched()
                 }
