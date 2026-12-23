@@ -3,10 +3,21 @@ import Testing
 @testable import RealExporter
 
 struct CodableTests {
-    private var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
+    private let decoder = DataLoader.makeDecoder()
+
+    // MARK: - Dates
+
+    // Real exports have fractional seconds; `.iso8601` rejects them on older systems.
+    @Test(arguments: [("2024-01-15T12:00:00Z", 0), ("2024-01-15T12:00:00.123Z", 0.123)])
+    func decodeDateWithAndWithoutFractionalSeconds(string: String, fraction: Double) throws {
+        let date = try decoder.decode([Date].self, from: Data("[\"\(string)\"]".utf8))[0]
+        #expect(abs(date.timeIntervalSince1970 - (1_705_320_000 + fraction)) < 0.001)
+    }
+
+    @Test func decodeInvalidDateThrows() {
+        #expect(throws: DecodingError.self) {
+            try decoder.decode([Date].self, from: Data("[\"yesterday\"]".utf8))
+        }
     }
 
     // MARK: - User

@@ -47,10 +47,12 @@ struct DataSummaryView: View {
 
                     #if os(macOS)
                     HStack(spacing: 16) { actionCards }
+                        .fixedSize(horizontal: false, vertical: true)
                     #else
                     // Side by side on iPad, stacked on a phone.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 16) { actionCards }
+                            .fixedSize(horizontal: false, vertical: true)
                         VStack(spacing: 12) { actionCards }
                     }
                     #endif
@@ -103,17 +105,18 @@ struct DataSummaryView: View {
         }
     }
 
+    /// Totals of the whole import; the date range section counts the selection.
     private var statsSection: some View {
-        HStack(spacing: .screenPadding * 0.8) {
+        HStack(alignment: .top, spacing: .screenPadding * 0.4) {
             statItem(
                 icon: "camera.fill",
-                value: "\(data.uniqueBeRealCount)",
+                value: "\(frames.count)",
                 label: "BeReals"
             )
 
             statItem(
                 icon: "bubble.left.and.bubble.right",
-                value: "\(filteredConversationCount)",
+                value: "\(data.conversationImages.count)",
                 label: "Chat Photos"
             )
 
@@ -125,7 +128,7 @@ struct DataSummaryView: View {
 
             statItem(
                 icon: "text.bubble",
-                value: "\(filteredCommentCount)",
+                value: "\(data.filteredComments(startDate: nil, endDate: nil).count)",
                 label: "Comments"
             )
         }
@@ -135,6 +138,7 @@ struct DataSummaryView: View {
         VStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.title2)
+                .frame(height: 28)
                 .foregroundColor(.accentColor)
 
             Text(value)
@@ -144,8 +148,10 @@ struct DataSummaryView: View {
             Text(label)
                 .font(.caption)
                 .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private static let trackHeight: CGFloat = 4
@@ -183,13 +189,15 @@ struct DataSummaryView: View {
         return result
     }
 
-    private func snapped(_ position: CGFloat, to boundaries: [(position: CGFloat, year: Int)]) -> CGFloat {
-        for b in boundaries {
-            if abs(position - b.position) < Self.snapThreshold {
-                return b.position
-            }
-        }
-        return position
+    /// Where a thumb dragged to `position` ends up: on a nearby year boundary,
+    /// but never past the other thumb or the end of the track.
+    static func thumbPosition(
+        draggedTo position: CGFloat,
+        within limits: ClosedRange<CGFloat>,
+        boundaries: [CGFloat]
+    ) -> CGFloat {
+        let snapped = boundaries.first { abs(position - $0) < snapThreshold } ?? position
+        return min(max(limits.lowerBound, snapped), limits.upperBound)
     }
 
     private func dateRangeSection(_ range: ClosedRange<Date>) -> some View {
@@ -249,9 +257,12 @@ struct DataSummaryView: View {
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { value in
-                                    let raw = min(max(0, value.location.x / trackWidth), highNorm)
-                                    let clamped = snapped(raw, to: boundaries)
-                                    startDate = date(forNormalized: clamped, in: range)
+                                    let position = Self.thumbPosition(
+                                        draggedTo: value.location.x / trackWidth,
+                                        within: 0...highNorm,
+                                        boundaries: boundaries.map(\.position)
+                                    )
+                                    startDate = date(forNormalized: position, in: range)
                                 }
                         )
 
@@ -264,9 +275,12 @@ struct DataSummaryView: View {
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { value in
-                                    let raw = min(max(lowNorm, value.location.x / trackWidth), 1)
-                                    let clamped = snapped(raw, to: boundaries)
-                                    endDate = date(forNormalized: clamped, in: range)
+                                    let position = Self.thumbPosition(
+                                        draggedTo: value.location.x / trackWidth,
+                                        within: lowNorm...1,
+                                        boundaries: boundaries.map(\.position)
+                                    )
+                                    endDate = date(forNormalized: position, in: range)
                                 }
                         )
                 }
@@ -291,12 +305,17 @@ struct DataSummaryView: View {
             .frame(height: 12)
 
             // Typing or picking a day is more precise than dragging.
-            HStack {
-                DatePicker("From", selection: $startDate, in: range.lowerBound...endDate, displayedComponents: .date)
-                    .fixedSize()
-                Spacer()
-                DatePicker("To", selection: $endDate, in: startDate...range.upperBound, displayedComponents: .date)
-                    .fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    startDatePicker(range).fixedSize()
+                    Spacer()
+                    endDatePicker(range).fixedSize()
+                }
+                // A small phone has no room for both in one row.
+                VStack {
+                    startDatePicker(range)
+                    endDatePicker(range)
+                }
             }
             .datePickerStyle(.compact)
             .font(.subheadline)
@@ -305,6 +324,16 @@ struct DataSummaryView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
+    }
+
+    // "Start Over" clears the dates while this view is still on screen, so they
+    // can briefly fall outside `range`. An inverted range would crash.
+    private func startDatePicker(_ range: ClosedRange<Date>) -> some View {
+        DatePicker("From", selection: $startDate, in: range.lowerBound...max(endDate, range.lowerBound), displayedComponents: .date)
+    }
+
+    private func endDatePicker(_ range: ClosedRange<Date>) -> some View {
+        DatePicker("To", selection: $endDate, in: min(startDate, range.upperBound)...range.upperBound, displayedComponents: .date)
     }
 }
 
@@ -334,7 +363,8 @@ private struct ActionCard: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity)
+            // Equal heights side by side, also when one subtitle wraps.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(20)
             .cardStyle()
             .overlay(

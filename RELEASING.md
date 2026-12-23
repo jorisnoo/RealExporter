@@ -63,6 +63,22 @@ xcodebuild -exportArchive -archivePath build/RealExporter-AppStore.xcarchive \
 
 Upload `build/appstore/RealExporter.pkg` with Transporter, or open the archive in Xcode's Organizer and distribute it from there. `scripts/build-release.sh --configuration "AppStore Release"` still signs with Developer ID and builds a DMG, so don't use it for App Store uploads.
 
+## iOS App Store
+
+The `RealExporter iOS` scheme builds the iPhone and iPad app. It shares the Mac app's bundle identifier and always sets `APP_STORE`. Like the Mac App Store build, it is not part of the tag workflow. Archive and export it with the same marketing version and a build number higher than the last iOS upload:
+
+```sh
+xcodebuild archive -project RealExporter.xcodeproj -scheme "RealExporter iOS" \
+  -configuration "AppStore Release" -destination "generic/platform=iOS" \
+  -archivePath build/RealExporter-iOS.xcarchive \
+  -allowProvisioningUpdates MARKETING_VERSION=X.Y.Z CURRENT_PROJECT_VERSION=N
+xcodebuild -exportArchive -archivePath build/RealExporter-iOS.xcarchive \
+  -exportOptionsPlist scripts/ExportOptions-AppStore.plist -exportPath build/appstore-ios \
+  -allowProvisioningUpdates
+```
+
+Upload `build/appstore-ios/RealExporter.ipa` with Transporter, or distribute the archive from Xcode's Organizer. Try the build in TestFlight before submitting it for review.
+
 ## Maintaining the release tools
 
 When changing the helper, run `python3 scripts/test_release.py`. The tests use temporary repositories and local bare remotes, including a temporary SSH signing key; they never contact GitHub or publish real releases. Keep the helper and its tests consistent across the packages and release-enabled apps.

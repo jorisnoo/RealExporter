@@ -53,7 +53,7 @@ cd RealExporter
 open RealExporter.xcodeproj
 ```
 
-Build and run with Xcode 16+. The `RealExporter` scheme builds the Mac app; `RealExporter iOS` builds the iPhone and iPad app (iOS 17+).
+Build and run with Xcode 26+. The `RealExporter` scheme builds the Mac app; `RealExporter iOS` builds the iPhone and iPad app (iOS 17+).
 
 ## How to Get Your BeReal Data
 

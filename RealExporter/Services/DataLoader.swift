@@ -43,6 +43,22 @@ enum DataLoader {
         try? fileManager.removeItem(at: extractionRoot)
     }
 
+    /// BeReal writes dates with fractional seconds (`2024-01-15T12:00:00.123Z`),
+    /// which `.iso8601` rejects on older systems, so both forms are parsed here.
+    static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let string = try container.decode(String.self)
+            for includingFractionalSeconds in [true, false] {
+                let style = Date.ISO8601FormatStyle(includingFractionalSeconds: includingFractionalSeconds)
+                if let date = try? style.parse(string) { return date }
+            }
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid date: \(string)")
+        }
+        return decoder
+    }
+
     static func loadFromURL(_ url: URL) async throws -> BeRealExport {
         let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
 
@@ -122,8 +138,7 @@ enum DataLoader {
             throw DataLoaderError.missingPhotosFolder
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        let decoder = makeDecoder()
 
         let user: User
         do {
@@ -193,8 +208,7 @@ enum DataLoader {
             return []
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        let decoder = makeDecoder()
 
         for conversationFolder in conversationFolders {
             let isDirectory = (try? conversationFolder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false

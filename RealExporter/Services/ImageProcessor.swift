@@ -133,7 +133,21 @@ nonisolated enum ImageProcessor {
         guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
-        return CGImageSourceCreateImageAtIndex(imageSource, 0, nil)
+        let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any]
+        guard let orientation = properties?[kCGImagePropertyOrientation] as? Int, orientation != 1,
+              let width = properties?[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties?[kCGImagePropertyPixelHeight] as? Int
+        else {
+            return CGImageSourceCreateImageAtIndex(imageSource, 0, nil)
+        }
+
+        // The exported file doesn't carry the orientation tag, so turn the
+        // pixels upright. ImageIO only does that for thumbnails; this one is full size.
+        return CGImageSourceCreateThumbnailAtIndex(imageSource, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(width, height),
+        ] as CFDictionary)
     }
 
     private static func extractLuminance(from image: CGImage, width targetWidth: Int, height targetHeight: Int) -> [UInt8]? {

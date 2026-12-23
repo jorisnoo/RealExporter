@@ -115,7 +115,7 @@ struct PreviewSection<Options: Equatable & Sendable>: View {
             Button {
                 position = index - 1
             } label: {
-                Image(systemName: "chevron.left")
+                Label("Previous BeReal", systemImage: "chevron.left")
             }
             .disabled(index == 0)
             .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -129,7 +129,7 @@ struct PreviewSection<Options: Equatable & Sendable>: View {
             Button {
                 position = index + 1
             } label: {
-                Image(systemName: "chevron.right")
+                Label("Next BeReal", systemImage: "chevron.right")
             }
             .disabled(index == frames.count - 1)
             .keyboardShortcut(.rightArrow, modifiers: .command)
@@ -138,11 +138,12 @@ struct PreviewSection<Options: Equatable & Sendable>: View {
             Button {
                 position = Int.random(in: frames.indices)
             } label: {
-                Image(systemName: "shuffle")
+                Label("Random BeReal", systemImage: "shuffle")
             }
             .help("Random BeReal")
         }
         .buttonStyle(.borderless)
+        .labelStyle(.iconOnly)
     }
 
     private func renderCurrent() async {
